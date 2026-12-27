@@ -1,5 +1,7 @@
 # Produzzy — estoque e reposição em equipe
 
+[![CI](https://github.com/LBMedeiros/Produzzy/actions/workflows/ci.yml/badge.svg)](https://github.com/LBMedeiros/Produzzy/actions/workflows/ci.yml)
+
 SaaS full-stack para organizar produtos, registrar entradas e saídas e acompanhar a reposição do que está acabando, com a equipe inteira trabalhando no mesmo workspace. Feito com **React**, **FastAPI** e **PostgreSQL**, com deploy no Render e banco no Neon.
 
 **🔗 Acesse: [produzzy.onrender.com](https://produzzy.onrender.com)**
@@ -141,7 +143,7 @@ Rotas autenticadas exigem `Authorization: Bearer <token>`. A referência complet
 
 ## Qualidade e deploy
 
-- **155 testes de integração** com Pytest, rodando contra um PostgreSQL de verdade. Cobrem permissões, isolamento entre workspaces, concorrência no estoque, convites, reposição e recuperação de senha.
+- **176 testes de integração** com Pytest, rodando contra um PostgreSQL de verdade. Cobrem permissões, isolamento entre workspaces, concorrência no estoque, convites, reposição e recuperação de senha.
 - **CI no GitHub Actions** em todo pull request: lint e build do frontend e a suíte do backend com PostgreSQL 16.
 - **Em produção** em [produzzy.onrender.com](https://produzzy.onrender.com), com deploy no Render pelo Blueprint [`render.yaml`](render.yaml). As migrations rodam antes de cada deploy, e o banco é um PostgreSQL gerenciado no Neon. O passo a passo completo está em [`DEPLOY.md`](DEPLOY.md).
 
