@@ -60,10 +60,8 @@ function ReplenishmentCreationModal({
     })
   }
 
-  const suggestionLabel =
-    product.quantity < product.minimum_quantity
-      ? 'Necessário repor'
-      : 'Sugestão inicial'
+  const hasMaximum = product.maximum_quantity != null
+  const suggestionLabel = hasMaximum ? 'Para completar o máximo' : 'Para chegar ao mínimo'
 
   const modal = (
     <div className="modal-backdrop" role="presentation">
@@ -102,8 +100,11 @@ function ReplenishmentCreationModal({
                 <strong>{formatNumber(product.quantity)}</strong>
               </div>
               <div>
-                <span>Mínimo cadastrado</span>
-                <strong>{formatNumber(product.minimum_quantity)}</strong>
+                <span>{hasMaximum ? 'Mínimo / máximo' : 'Mínimo cadastrado'}</span>
+                <strong>
+                  {formatNumber(product.minimum_quantity)}
+                  {hasMaximum ? ` / ${formatNumber(product.maximum_quantity)}` : ''}
+                </strong>
               </div>
               <div>
                 <span>{suggestionLabel}</span>

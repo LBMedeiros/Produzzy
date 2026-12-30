@@ -16,6 +16,7 @@ def create_product(client, workspace_id, headers, name="Produto com etiqueta"):
         json={
             "category": "Identificação",
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
             "name": name,
             "quantity": 5,
         },

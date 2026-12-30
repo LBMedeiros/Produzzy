@@ -35,7 +35,7 @@ def test_concurrent_rename_to_same_name_is_a_clean_400(
     other = client.post(url, json={"name": "Tecidos"}, headers=owner["headers"]).json()
     client.post(
         f"/workspaces/{workspace['id']}/products",
-        json={"name": "Feltro", "category": "Tecidos", "quantity": 1, "minimum_quantity": 0},
+        json={"name": "Feltro", "category": "Tecidos", "quantity": 1, "minimum_quantity": 1, "maximum_quantity": 1000},
         headers=owner["headers"],
     )
 

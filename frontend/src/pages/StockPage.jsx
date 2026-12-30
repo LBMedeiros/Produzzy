@@ -15,12 +15,14 @@ import SelectMenu from '../components/ui/SelectMenu'
 import StockLevel from '../components/ui/StockLevel'
 import ReplenishmentCreationModal from '../components/replenishment/ReplenishmentCreationModal'
 import ProductImportModal from '../components/stock/ProductImportModal'
+import ProductLimitsModal from '../components/stock/ProductLimitsModal'
 import StockRequestsPanel, {
   StockRequestCreateModal,
 } from '../components/stock/StockRequests'
 import { useAuth } from '../contexts/AuthContext'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { formatRelativeTime } from '../lib/activity'
+import { hasPendingLimits, isAboveMaximum } from '../lib/replenishment'
 import {
   getFirstName,
   getWorkspaceRoleValue,
@@ -59,6 +61,9 @@ const STOCK_FILTERS = [
   { id: 'active', label: 'Todos', countKey: 'active' },
   { id: 'low-stock', label: 'Abaixo do mínimo', countKey: 'low' },
   { id: 'empty', label: 'Zerados', countKey: 'empty' },
+  { id: 'above-max', label: 'Acima do máximo', countKey: 'above' },
+  // Only shown while some product still lacks limits (created before them).
+  { id: 'pending-limits', label: 'Limites pendentes', countKey: 'pending', hideWhenEmpty: true },
   { id: 'history', label: 'Histórico' },
   { id: 'deleted', label: 'Lixeira' },
 ]
@@ -69,7 +74,8 @@ function isLowStock(product) {
 
 const emptyProductForm = {
   category: '',
-  minimumQuantity: '0',
+  maximumQuantity: '',
+  minimumQuantity: '',
   name: '',
   quantity: '0',
 }
@@ -126,6 +132,14 @@ function getProductStatus(product) {
 
   if (product.quantity < product.minimum_quantity) {
     return { label: 'Abaixo do mínimo', tone: 'warn' }
+  }
+
+  if (isAboveMaximum(product)) {
+    return { label: 'Acima do máximo', tone: 'info' }
+  }
+
+  if (hasPendingLimits(product)) {
+    return { label: 'Limites pendentes', tone: 'muted' }
   }
 
   return { label: 'Em estoque', tone: 'ok' }
@@ -264,7 +278,12 @@ function normalizeProductForm(product, categories) {
 
   return {
     category: product.category ?? firstCategory,
-    minimumQuantity: String(product.minimum_quantity ?? 0),
+    maximumQuantity: product.maximum_quantity == null ? '' : String(product.maximum_quantity),
+    // A product with pending limits starts blank, so both values get chosen.
+    minimumQuantity:
+      product.maximum_quantity == null || !product.minimum_quantity
+        ? ''
+        : String(product.minimum_quantity),
     name: product.name ?? '',
     quantity: String(product.quantity ?? 0),
   }
@@ -314,6 +333,7 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
   const [categoryAction, setCategoryAction] = useState('')
   const [isEditCategoriesOpen, setIsEditCategoriesOpen] = useState(false)
   const [isImportOpen, setIsImportOpen] = useState(false)
+  const [isLimitsOpen, setIsLimitsOpen] = useState(false)
   const [categoryForm, setCategoryForm] = useState(emptyCategoryForm)
   const [categoryError, setCategoryError] = useState('')
   const [isSavingCategory, setIsSavingCategory] = useState(false)
@@ -441,7 +461,11 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
             ? activeItems.filter(isLowStock)
             : activeFilter === 'empty'
               ? activeItems.filter((product) => product.quantity === 0)
-              : activeItems
+              : activeFilter === 'above-max'
+                ? activeItems.filter(isAboveMaximum)
+                : activeFilter === 'pending-limits'
+                  ? activeItems.filter(hasPendingLimits)
+                  : activeItems
 
       setProducts(nextProducts)
     } catch (loadError) {
@@ -763,6 +787,8 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
       active: activeProducts.length,
       empty: activeProducts.filter((product) => product.quantity === 0).length,
       low: activeProducts.filter(isLowStock).length,
+      above: activeProducts.filter(isAboveMaximum).length,
+      pending: activeProducts.filter(hasPendingLimits).length,
     }),
     [activeProducts],
   )
@@ -1257,10 +1283,21 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
     const minimumQuantity = Number(productForm.minimumQuantity)
     if (
       productForm.minimumQuantity === '' ||
-      Number.isNaN(minimumQuantity) ||
-      minimumQuantity < 0
+      !Number.isInteger(minimumQuantity) ||
+      minimumQuantity < 1
     ) {
-      setProductFormError('Informe uma quantidade mínima válida (0 ou mais).')
+      setProductFormError('Informe o estoque mínimo (1 ou mais).')
+      return
+    }
+
+    const maximumQuantity = Number(productForm.maximumQuantity)
+    if (productForm.maximumQuantity === '' || !Number.isInteger(maximumQuantity)) {
+      setProductFormError('Informe o estoque máximo.')
+      return
+    }
+
+    if (maximumQuantity <= minimumQuantity) {
+      setProductFormError('O estoque máximo deve ser maior que o estoque mínimo.')
       return
     }
 
@@ -1271,7 +1308,8 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
     try {
       const payload = {
         category: productForm.category,
-        minimum_quantity: Number(productForm.minimumQuantity),
+        maximum_quantity: maximumQuantity,
+        minimum_quantity: minimumQuantity,
         name: productForm.name.trim(),
       }
       const editedProductId = productModal.product?.id
@@ -1700,6 +1738,7 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
             : renderActiveProductActions(product, { compact: true })}
         </div>
         <StockLevel
+          maximum={product.maximum_quantity}
           minimum={product.minimum_quantity}
           quantity={product.quantity}
           showReplenish={!isDeleted}
@@ -1767,7 +1806,11 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
       key: 'level',
       label: 'Nível',
       render: (product) => (
-        <StockLevel minimum={product.minimum_quantity} quantity={product.quantity} />
+        <StockLevel
+          maximum={product.maximum_quantity}
+          minimum={product.minimum_quantity}
+          quantity={product.quantity}
+        />
       ),
     },
     {
@@ -1815,6 +1858,9 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
               ]}
               value={categoryAction}
             />
+            <Button onClick={() => setIsLimitsOpen(true)} variant="secondary">
+              Definir limites
+            </Button>
             <Button onClick={() => setIsImportOpen(true)} variant="secondary">
               Importar planilha
             </Button>
@@ -1897,7 +1943,9 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
         </div>
 
         <div className="filters-row" aria-label="Filtros de estoque">
-          {STOCK_FILTERS.map((filter) => (
+          {STOCK_FILTERS.filter(
+            (filter) => !filter.hideWhenEmpty || filterCounts[filter.countKey] > 0,
+          ).map((filter) => (
             <button
               className={`filter-pill ${
                 activeFilter === filter.id ? 'is-active' : ''
@@ -2094,8 +2142,12 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
                     <strong>{detailProduct.quantity}</strong>
                   </div>
                   <div>
-                    <span>Quantidade mínima</span>
-                    <strong>{detailProduct.minimum_quantity}</strong>
+                    <span>Mínimo / máximo</span>
+                    <strong>
+                      {detailProduct.maximum_quantity == null
+                        ? 'Limites pendentes'
+                        : `${detailProduct.minimum_quantity} / ${detailProduct.maximum_quantity}`}
+                    </strong>
                   </div>
                   <div>
                     <span>Categoria</span>
@@ -2359,18 +2411,39 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
                 </label>
               ) : null}
 
-              <label>
-                Quantidade mínima
-                <input
-                  min="0"
-                  onChange={(event) =>
-                    updateProductField('minimumQuantity', event.target.value)
-                  }
-                  required
-                  type="number"
-                  value={productForm.minimumQuantity}
-                />
-              </label>
+              <div className="stock-form__pair">
+                <label>
+                  Estoque mínimo
+                  <input
+                    min="1"
+                    onChange={(event) =>
+                      updateProductField('minimumQuantity', event.target.value)
+                    }
+                    placeholder="Ex.: 10"
+                    required
+                    type="number"
+                    value={productForm.minimumQuantity}
+                  />
+                </label>
+
+                <label>
+                  Estoque máximo
+                  <input
+                    min="2"
+                    onChange={(event) =>
+                      updateProductField('maximumQuantity', event.target.value)
+                    }
+                    placeholder="Ex.: 50"
+                    required
+                    type="number"
+                    value={productForm.maximumQuantity}
+                  />
+                </label>
+              </div>
+              <p className="stock-form__hint">
+                Abaixo do mínimo, o item pede reposição; a reposição sugerida completa até o
+                máximo.
+              </p>
 
               {categories.length ? null : (
                 <p className="stock-form__hint">
@@ -2395,6 +2468,23 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
           </section>
         </div>
         </ModalPortal>
+      ) : null}
+
+      {isLimitsOpen ? (
+        <ProductLimitsModal
+          onClose={() => setIsLimitsOpen(false)}
+          onSaved={async (result) => {
+            setIsLimitsOpen(false)
+            setSuccessMessage(
+              result.updated_count === 1
+                ? 'Limites definidos para 1 produto.'
+                : `Limites definidos para ${result.updated_count} produtos.`,
+            )
+            await loadStockData()
+          }}
+          products={activeProducts}
+          workspaceId={workspaceId}
+        />
       ) : null}
 
       {isImportOpen ? (

@@ -9,6 +9,7 @@ def _create_product(client, workspace, account, name="Produto", quantity=5):
             "category": "Insumos",
             "quantity": quantity,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=account["headers"],
     )

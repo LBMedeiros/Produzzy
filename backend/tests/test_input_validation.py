@@ -13,6 +13,7 @@ def test_product_text_fields_are_trimmed_and_reject_blank_values(
             "category": "  Supplies  ",
             "quantity": 2,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )
@@ -28,6 +29,7 @@ def test_product_text_fields_are_trimmed_and_reject_blank_values(
             "category": "Supplies",
             "quantity": 1,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )
@@ -40,6 +42,7 @@ def test_product_text_fields_are_trimmed_and_reject_blank_values(
             "category": "   ",
             "quantity": 1,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )

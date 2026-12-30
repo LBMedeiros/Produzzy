@@ -81,6 +81,30 @@ async def import_products(
     )
 
 
+@router.post("/limits", response_model=schemas.ProductLimitsBulkResult)
+def set_product_limits(
+    workspace_id: int,
+    limits_data: schemas.ProductLimitsBulkUpdate,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Same minimum and maximum stock for the chosen products, or for every
+    active product of a category."""
+    crud.require_workspace_role(
+        workspace_id,
+        current_user,
+        db,
+        crud.PRODUCT_WRITE_ROLES,
+    )
+
+    return crud.set_product_limits(
+        limits_data,
+        db,
+        workspace_id,
+        user_id=current_user.id,
+    )
+
+
 @router.get("", response_model=list[schemas.ProductResponse])
 def list_products(
     workspace_id: int,

@@ -1,7 +1,8 @@
 """Bulk product import from a parsed spreadsheet.
 
 Rows with an error, or whose name repeats an earlier row, are reported and
-skipped. A row whose name matches an active product is left untouched (no
+skipped; so are new products without a valid stock range (minimum >= 1,
+maximum above it). A row whose name matches an active product is left untouched (no
 quantity change), so re-importing the same file only adds what is missing and
 lets the caller finish photos an earlier import didn't get to.
 """
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.crud.base import ValidationError, create_audit_log
+from app.crud.products import stock_limits_error
 
 IMPORT_CONFLICT = (
     "Os produtos ou categorias mudaram durante a importação. Tente importar de novo."
@@ -53,6 +55,7 @@ def import_products(
             "category": row.category,
             "quantity": row.quantity,
             "minimum_quantity": row.minimum_quantity,
+            "maximum_quantity": row.maximum_quantity,
             "image_url": row.image_url,
             "status": "error",
             "message": row.error,
@@ -83,6 +86,12 @@ def import_products(
                 category=existing.category,
                 needs_image=bool(row.image_url and not existing.image_url),
             )
+            continue
+
+        limits_error = stock_limits_error(row.minimum_quantity, row.maximum_quantity)
+
+        if limits_error:
+            item["message"] = limits_error
             continue
 
         category_key = row.category.lower()
@@ -135,6 +144,7 @@ def import_products(
                     category_id=category_ids.get(item["category"].lower()),
                     quantity=item["quantity"],
                     minimum_quantity=item["minimum_quantity"],
+                    maximum_quantity=item["maximum_quantity"],
                 )
                 db.add(product)
                 db.flush()

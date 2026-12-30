@@ -30,6 +30,7 @@ def create_product(client, workspace_id, headers, name="Widget", quantity=10):
             "category": "Geral",
             "quantity": quantity,
             "minimum_quantity": 2,
+            "maximum_quantity": 1000,
         },
         headers=headers,
     )
@@ -333,6 +334,7 @@ def test_solicitante_opens_needs_but_does_not_move_stock(
             "category": "Geral",
             "quantity": 1,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=seller["headers"],
     )

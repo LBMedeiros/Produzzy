@@ -19,6 +19,7 @@ def test_list_workspace_stock_movements_with_product_and_user_data(
             "category": "Insumos",
             "quantity": 10,
             "minimum_quantity": 2,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )
@@ -32,6 +33,7 @@ def test_list_workspace_stock_movements_with_product_and_user_data(
             "category": "Insumos",
             "quantity": 5,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=other_owner["headers"],
     ).json()

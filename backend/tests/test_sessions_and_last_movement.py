@@ -112,12 +112,12 @@ def test_product_list_includes_each_products_latest_movement(
 
     moved = client.post(
         base_url,
-        json={"name": "Movido", "category": "Geral", "quantity": 10, "minimum_quantity": 1},
+        json={"name": "Movido", "category": "Geral", "quantity": 10, "minimum_quantity": 1, "maximum_quantity": 1000},
         headers=owner["headers"],
     ).json()
     untouched = client.post(
         base_url,
-        json={"name": "Parado", "category": "Geral", "quantity": 1, "minimum_quantity": 5},
+        json={"name": "Parado", "category": "Geral", "quantity": 1, "minimum_quantity": 5, "maximum_quantity": 1000},
         headers=owner["headers"],
     ).json()
 

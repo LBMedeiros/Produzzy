@@ -74,6 +74,33 @@ def resolve_category_id(name: str, workspace_id: int, db: Session):
 
     return category.id if category else None
 
+MISSING_MAXIMUM_QUANTITY = "Defina o estoque máximo."
+MINIMUM_QUANTITY_TOO_LOW = "O estoque mínimo deve ser pelo menos 1."
+MAXIMUM_NOT_ABOVE_MINIMUM = "O estoque máximo deve ser maior que o estoque mínimo."
+
+
+def stock_limits_error(minimum: int | None, maximum: int | None) -> str | None:
+    """Every product needs a stock range: minimum >= 1 and maximum above it.
+    Returns the Portuguese message for the first broken rule, or None."""
+    if maximum is None:
+        return MISSING_MAXIMUM_QUANTITY
+
+    if minimum is None or minimum < 1:
+        return MINIMUM_QUANTITY_TOO_LOW
+
+    if maximum <= minimum:
+        return MAXIMUM_NOT_ABOVE_MINIMUM
+
+    return None
+
+
+def validate_stock_limits(minimum: int | None, maximum: int | None):
+    error = stock_limits_error(minimum, maximum)
+
+    if error:
+        raise ValidationError(error)
+
+
 def create_product(
     product_data: schemas.ProductCreate,
     db: Session,
@@ -91,6 +118,8 @@ def create_product(
     if existing_product:
         raise ValidationError(ACTIVE_PRODUCT_NAME_EXISTS)
 
+    validate_stock_limits(product_data.minimum_quantity, product_data.maximum_quantity)
+
     category_name = product_data.category.strip()
     new_product = models.Product(
         workspace_id=workspace_id,
@@ -99,6 +128,7 @@ def create_product(
         category_id=resolve_category_id(category_name, workspace_id, db),
         quantity=product_data.quantity,
         minimum_quantity=product_data.minimum_quantity,
+        maximum_quantity=product_data.maximum_quantity,
     )
 
     db.add(new_product)
@@ -245,6 +275,14 @@ def update_product(
 
         update_data["name"] = new_name
 
+    if "minimum_quantity" in update_data or "maximum_quantity" in update_data:
+        # Any limits change must leave a full, valid range, which also makes a
+        # product with pending limits (no maximum yet) get both values.
+        validate_stock_limits(
+            update_data.get("minimum_quantity", product.minimum_quantity),
+            update_data.get("maximum_quantity", product.maximum_quantity),
+        )
+
     if "category" in update_data:
         update_data["category"] = update_data["category"].strip()
         product.category_id = resolve_category_id(
@@ -278,6 +316,79 @@ def update_product(
     db.refresh(product)
 
     return product
+
+def set_product_limits(
+    limits_data: schemas.ProductLimitsBulkUpdate,
+    db: Session,
+    workspace_id: int,
+    user_id: int,
+):
+    """Sets the same minimum and maximum on many active products: the chosen
+    ids, or every active product of a category (case-insensitive name)."""
+    validate_stock_limits(limits_data.minimum_quantity, limits_data.maximum_quantity)
+
+    if (limits_data.product_ids is None) == (limits_data.category is None):
+        raise ValidationError("Escolha os produtos ou uma categoria.")
+
+    query = db.query(models.Product).filter(
+        models.Product.workspace_id == workspace_id,
+        models.Product.is_active.is_(True),
+    )
+
+    if limits_data.product_ids is not None:
+        product_ids = set(limits_data.product_ids)
+        products = query.filter(models.Product.id.in_(product_ids)).all()
+
+        # Ids from another workspace, deleted or unknown: refuse the whole
+        # batch instead of silently changing only part of it.
+        if len(products) != len(product_ids):
+            raise NotFound("Um ou mais produtos não foram encontrados neste workspace.")
+    else:
+        products = query.filter(
+            func.lower(models.Product.category) == limits_data.category.lower()
+        ).all()
+
+        if not products:
+            raise NotFound("Nenhum produto ativo nessa categoria.")
+
+    for product in products:
+        product.minimum_quantity = limits_data.minimum_quantity
+        product.maximum_quantity = limits_data.maximum_quantity
+        create_audit_log(
+            db=db,
+            workspace_id=workspace_id,
+            user_id=user_id,
+            action="product.updated",
+            entity_type="product",
+            entity_id=product.id,
+            metadata={
+                "name": product.name,
+                "fields": ["maximum_quantity", "minimum_quantity"],
+                "source": "bulk_limits",
+            },
+        )
+
+    create_audit_log(
+        db=db,
+        workspace_id=workspace_id,
+        user_id=user_id,
+        action="product.limits_updated",
+        entity_type="workspace",
+        entity_id=workspace_id,
+        metadata={
+            "count": len(products),
+            "minimum_quantity": limits_data.minimum_quantity,
+            "maximum_quantity": limits_data.maximum_quantity,
+            "category": limits_data.category,
+        },
+    )
+    db.commit()
+
+    return {
+        "updated_count": len(products),
+        "minimum_quantity": limits_data.minimum_quantity,
+        "maximum_quantity": limits_data.maximum_quantity,
+    }
 
 def set_product_image(
     product_id: int,

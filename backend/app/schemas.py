@@ -444,7 +444,10 @@ class ProductCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     category: str = Field(min_length=1, max_length=100)
     quantity: int = Field(ge=0, le=MAX_QUANTITY)
+    # Both limits are required (minimum >= 1, maximum > minimum). The rule is
+    # checked in crud.validate_stock_limits so the error reads in Portuguese.
     minimum_quantity: int = Field(ge=0, le=MAX_QUANTITY)
+    maximum_quantity: Optional[int] = Field(default=None, ge=0, le=MAX_QUANTITY)
 
     @field_validator("name", "category", mode="before")
     @classmethod
@@ -457,11 +460,32 @@ class ProductUpdate(BaseModel):
     category: Optional[str] = Field(default=None, min_length=1, max_length=100)
     quantity: Optional[int] = Field(default=None, ge=0, le=MAX_QUANTITY)
     minimum_quantity: Optional[int] = Field(default=None, ge=0, le=MAX_QUANTITY)
+    maximum_quantity: Optional[int] = Field(default=None, ge=0, le=MAX_QUANTITY)
 
     @field_validator("name", "category", mode="before")
     @classmethod
     def normalize_required_text(cls, value):
         return normalize_present_required_name(value)
+
+
+class ProductLimitsBulkUpdate(BaseModel):
+    """Same minimum and maximum for many products at once: either the chosen
+    `product_ids` or every active product of a `category`."""
+    product_ids: Optional[list[int]] = Field(default=None, min_length=1, max_length=5000)
+    category: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    minimum_quantity: int = Field(ge=0, le=MAX_QUANTITY)
+    maximum_quantity: int = Field(ge=0, le=MAX_QUANTITY)
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def strip_category(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class ProductLimitsBulkResult(BaseModel):
+    updated_count: int
+    minimum_quantity: int
+    maximum_quantity: int
 
 
 class ProductLastMovement(BaseModel):
@@ -486,6 +510,7 @@ class ProductImportItem(BaseModel):
     category: Optional[str] = None
     quantity: int = 0
     minimum_quantity: int = 0
+    maximum_quantity: Optional[int] = None
     image_url: Optional[str] = None
     status: ProductImportItemStatus
     message: Optional[str] = None
@@ -531,6 +556,7 @@ class ProductResponse(BaseModel):
     category_id: Optional[int] = None
     quantity: int
     minimum_quantity: int
+    maximum_quantity: Optional[int] = None
     image_url: Optional[str] = None
     is_active: bool
     deleted_at: Optional[datetime] = None
@@ -616,6 +642,7 @@ class ReplenishmentRequestResponse(BaseModel):
     product_category: Optional[str] = None
     current_quantity: Optional[int] = None
     minimum_quantity: Optional[int] = None
+    maximum_quantity: Optional[int] = None
     created_by_name: Optional[str] = None
     assigned_to_name: Optional[str] = None
     assignees: list[ReplenishmentAssigneeResponse] = Field(default_factory=list)
@@ -797,6 +824,7 @@ class WorkspaceSearchProductResult(BaseModel):
     code: str
     quantity: int
     minimum_quantity: int
+    maximum_quantity: Optional[int] = None
 
 
 class WorkspaceSearchReplenishmentResult(BaseModel):

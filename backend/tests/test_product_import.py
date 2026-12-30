@@ -7,7 +7,15 @@ from openpyxl import Workbook
 
 from app.services import product_image_service
 
-HEADERS = ["Imagem", "Nome do produto", "Categoria", "Quantidade", "Estoque mínimo", "URL da imagem"]
+HEADERS = [
+    "Imagem",
+    "Nome do produto",
+    "Categoria",
+    "Quantidade",
+    "Estoque mínimo",
+    "Estoque máximo",
+    "URL da imagem",
+]
 
 
 def xlsx_bytes(rows, headers=HEADERS, intro_sheet=False):
@@ -46,9 +54,9 @@ def list_products(client, headers, workspace_id):
 
 
 SAMPLE_ROWS = [
-    [None, "Aranhas (EN-001)", "Desbravadores - Estudos da Natureza", 3, 1, "https://example.com/en001.png"],
-    [None, "Astronomia (EN-002)", "Desbravadores - Estudos da Natureza", None, None, "https://example.com/en002.png"],
-    [None, "Origami (AM-001)", "Aventureiros - Artes Manuais", 2, 0, None],
+    [None, "Aranhas (EN-001)", "Desbravadores - Estudos da Natureza", 3, 1, 10, "https://example.com/en001.png"],
+    [None, "Astronomia (EN-002)", "Desbravadores - Estudos da Natureza", None, 2, 20, "https://example.com/en002.png"],
+    [None, "Origami (AM-001)", "Aventureiros - Artes Manuais", 2, 5, 50, None],
 ]
 
 
@@ -104,9 +112,10 @@ def test_import_creates_products_categories_and_audit(client, user_factory, work
     assert set(products) == {"Aranhas (EN-001)", "Astronomia (EN-002)", "Origami (AM-001)"}
     assert products["Aranhas (EN-001)"]["quantity"] == 3
     assert products["Aranhas (EN-001)"]["minimum_quantity"] == 1
-    # Blank quantity cells become 0.
+    assert products["Aranhas (EN-001)"]["maximum_quantity"] == 10
+    # A blank quantity cell becomes 0.
     assert products["Astronomia (EN-002)"]["quantity"] == 0
-    assert products["Astronomia (EN-002)"]["minimum_quantity"] == 0
+    assert products["Astronomia (EN-002)"]["maximum_quantity"] == 20
     assert all(product["category_id"] for product in products.values())
 
     categories = client.get(
@@ -163,16 +172,19 @@ def test_invalid_rows_are_reported_and_valid_ones_imported(
     owner = user_factory()
     workspace = workspace_factory(owner["headers"])
     rows = [
-        [None, "Válido", "Geral", 1, 0, None],
-        [None, "válido", "Geral", 1, 0, None],
-        [None, "Sem categoria", None, 1, 0, None],
-        [None, None, "Geral", 1, 0, None],
-        [None, "Negativo", "Geral", -1, 0, None],
-        [None, "Fracionado", "Geral", 1.5, 0, None],
-        [None, "Texto", "Geral", "muito", 0, None],
-        [None, "Link ruim", "Geral", 1, 0, "javascript:alert(1)"],
-        [None, "X" * 101, "Geral", 1, 0, None],
-        [None, None, None, None, None, None],
+        [None, "Válido", "Geral", 1, 1, 5, None],
+        [None, "válido", "Geral", 1, 1, 5, None],
+        [None, "Sem categoria", None, 1, 1, 5, None],
+        [None, None, "Geral", 1, 1, 5, None],
+        [None, "Negativo", "Geral", -1, 1, 5, None],
+        [None, "Fracionado", "Geral", 1.5, 1, 5, None],
+        [None, "Texto", "Geral", "muito", 1, 5, None],
+        [None, "Link ruim", "Geral", 1, 1, 5, "javascript:alert(1)"],
+        [None, "X" * 101, "Geral", 1, 1, 5, None],
+        [None, "Sem máximo", "Geral", 1, 1, None, None],
+        [None, "Mínimo zero", "Geral", 1, 0, 5, None],
+        [None, "Máximo baixo", "Geral", 1, 5, 5, None],
+        [None, None, None, None, None, None, None],
     ]
 
     response = import_file(
@@ -183,7 +195,7 @@ def test_invalid_rows_are_reported_and_valid_ones_imported(
     body = response.json()
     assert body["create_count"] == 1
     # The fully blank line is ignored, not counted as an error.
-    assert body["error_count"] == 8
+    assert body["error_count"] == 11
     messages = {item["row"]: item["message"] for item in body["items"] if item["status"] == "error"}
     assert "linha 2" in messages[3]
     assert messages[4] == "Categoria em branco."
@@ -193,6 +205,9 @@ def test_invalid_rows_are_reported_and_valid_ones_imported(
     assert "inteiro" in messages[8]
     assert "URL da imagem" in messages[9]
     assert "100 caracteres" in messages[10]
+    assert messages[11] == "Defina o estoque máximo."
+    assert messages[12] == "O estoque mínimo deve ser pelo menos 1."
+    assert messages[13] == "O estoque máximo deve ser maior que o estoque mínimo."
     assert set(list_products(client, owner["headers"], workspace["id"])) == {"Válido"}
 
 
@@ -200,8 +215,8 @@ def test_csv_with_semicolons_and_accents(client, user_factory, workspace_factory
     owner = user_factory()
     workspace = workspace_factory(owner["headers"])
     content = (
-        "nome;CATEGORIA;Qtd;Mínimo;Foto\n"
-        "Café torrado;Mercearia;4;2;https://example.com/cafe.png\n"
+        "nome;CATEGORIA;Qtd;Mínimo;Máximo;Foto\n"
+        "Café torrado;Mercearia;4;2;12;https://example.com/cafe.png\n"
     ).encode("cp1252")
 
     response = import_file(
@@ -216,6 +231,7 @@ def test_csv_with_semicolons_and_accents(client, user_factory, workspace_factory
     assert product["category"] == "Mercearia"
     assert product["quantity"] == 4
     assert product["minimum_quantity"] == 2
+    assert product["maximum_quantity"] == 12
 
 
 @pytest.mark.parametrize(
@@ -252,6 +268,30 @@ def test_sheet_without_required_columns_returns_400(client, user_factory, worksp
 
     assert response.status_code == 400
     assert "Nome" in response.json()["detail"]
+
+
+def test_sheet_without_maximum_column_only_blocks_new_products(
+    client, user_factory, workspace_factory
+):
+    owner = user_factory()
+    workspace = workspace_factory(owner["headers"])
+    import_file(client, owner["headers"], workspace["id"], xlsx_bytes(SAMPLE_ROWS[:1]), dry_run=False)
+    headers = ["Nome", "Categoria", "Estoque mínimo"]
+
+    response = import_file(
+        client,
+        owner["headers"],
+        workspace["id"],
+        xlsx_bytes([["Aranhas (EN-001)", "Outra", 1], ["Novo item", "Geral", 2]], headers=headers),
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # The existing product is fine (it is not changed); the new one has no
+    # maximum, so it can't be created.
+    assert body["existing_count"] == 1
+    assert body["create_count"] == 0
+    assert body["items"][1]["message"] == "Defina o estoque máximo."
 
 
 def test_row_limit(client, user_factory, workspace_factory, monkeypatch):
@@ -334,7 +374,13 @@ def url_storage(monkeypatch):
 def create_product(client, headers, workspace_id, name="Lenço"):
     response = client.post(
         f"/workspaces/{workspace_id}/products",
-        json={"name": name, "category": "Uniforme", "quantity": 1, "minimum_quantity": 0},
+        json={
+            "name": name,
+            "category": "Uniforme",
+            "quantity": 1,
+            "minimum_quantity": 1,
+            "maximum_quantity": 10,
+        },
         headers=headers,
     )
     assert response.status_code == 201, response.text

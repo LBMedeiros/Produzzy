@@ -14,6 +14,7 @@ def test_role_permissions_for_products_and_stock(
             "category": "General",
             "quantity": 10,
             "minimum_quantity": 2,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )
@@ -38,6 +39,7 @@ def test_role_permissions_for_products_and_stock(
             "category": "General",
             "quantity": 1,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=viewer["headers"],
     )
@@ -85,6 +87,7 @@ def test_workspace_isolation_for_products_and_dashboard(
             "category": "General",
             "quantity": 4,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner_a["headers"],
     ).json()
@@ -95,6 +98,7 @@ def test_workspace_isolation_for_products_and_dashboard(
             "category": "General",
             "quantity": 9,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner_b["headers"],
     ).json()

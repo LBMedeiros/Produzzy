@@ -15,6 +15,7 @@ def _make(client, headers, workspace_id):
             "category": "Insumos",
             "quantity": 10,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=headers,
     ).json()
