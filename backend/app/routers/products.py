@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import get_db, get_current_user
 from app import crud, schemas, models
-from app.services import product_image_service
+from app.services import product_image_service, product_import_service
 
 
 
@@ -38,6 +38,46 @@ def create_product(
         db,
         workspace_id,
         user_id=current_user.id,
+    )
+
+
+@router.post("/import", response_model=schemas.ProductImportResult)
+async def import_products(
+    workspace_id: int,
+    file: UploadFile = File(...),
+    dry_run: bool = Query(default=True),
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Creates products (and missing categories) from a .xlsx or .csv file.
+
+    With `dry_run` (the default) nothing is saved: the response previews what
+    would be created, what already exists and which rows have errors. Photos
+    are not uploaded here; rows with `needs_image` list the links the client
+    sends to `/{product_id}/image-url`.
+    """
+    crud.require_workspace_role(
+        workspace_id,
+        current_user,
+        db,
+        crud.PRODUCT_WRITE_ROLES,
+    )
+    content = await file.read(product_import_service.MAX_IMPORT_FILE_BYTES + 1)
+
+    try:
+        rows = product_import_service.parse_product_file(file.filename, content)
+    except product_import_service.ProductImportFileError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+
+    return crud.import_products(
+        rows,
+        db,
+        workspace_id,
+        user_id=current_user.id,
+        dry_run=dry_run,
     )
 
 
@@ -209,6 +249,57 @@ async def upload_product_image(
     ) as error:
         raise_product_image_storage_error(error)
 
+    return save_uploaded_product_image(
+        uploaded,
+        product_id,
+        workspace_id,
+        current_user,
+        db,
+    )
+
+
+@router.post("/{product_id}/image-url", response_model=schemas.ProductResponse)
+def set_product_image_from_url(
+    workspace_id: int,
+    product_id: int,
+    image_data: schemas.ProductImageFromUrl,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Sets the product photo from a public link (used by the spreadsheet
+    import). Cloudinary downloads the image, not this server."""
+    crud.require_workspace_role(
+        workspace_id,
+        current_user,
+        db,
+        crud.PRODUCT_WRITE_ROLES,
+    )
+    crud.get_product_by_id(product_id, db, workspace_id)
+
+    try:
+        uploaded = product_image_service.upload_product_image_from_url(
+            image_data.url,
+            workspace_id,
+            product_id,
+        )
+    except (
+        product_image_service.ProductImageStorageNotConfiguredError,
+        product_image_service.ProductImageStorageError,
+    ) as error:
+        raise_product_image_storage_error(error)
+
+    return save_uploaded_product_image(
+        uploaded,
+        product_id,
+        workspace_id,
+        current_user,
+        db,
+    )
+
+
+def save_uploaded_product_image(uploaded, product_id, workspace_id, current_user, db):
+    """Links an uploaded photo to the product and removes the one it replaces.
+    If the database step fails, the new file is removed instead."""
     try:
         product, previous_public_id = crud.set_product_image(
             product_id,

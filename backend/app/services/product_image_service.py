@@ -127,6 +127,47 @@ def upload_product_image(content: bytes, workspace_id: int, product_id: int):
     return ProductImageUploadResult(url=url, public_id=public_id)
 
 
+def upload_product_image_from_url(url: str, workspace_id: int, product_id: int):
+    """Has Cloudinary fetch the photo from a public link (spreadsheet import).
+
+    The download happens on Cloudinary's side, never from this server, so a
+    link can't reach the API's own network. Cloudinary rejects anything that
+    isn't an image; the incoming transformation applies the same limits as a
+    regular upload (longest side 1200 px, stored as WebP).
+    """
+    cloudinary = _configure()
+
+    try:
+        result = cloudinary.uploader.upload(
+            url,
+            folder=PRODUCT_IMAGE_FOLDER,
+            public_id=f"ws{workspace_id}_p{product_id}_{uuid4().hex}",
+            resource_type="image",
+            overwrite=True,
+            format="webp",
+            transformation=[
+                {
+                    "width": MAX_PRODUCT_IMAGE_DIMENSION,
+                    "height": MAX_PRODUCT_IMAGE_DIMENSION,
+                    "crop": "limit",
+                    "quality": 84,
+                }
+            ],
+        )
+    except Exception as error:
+        raise ProductImageStorageError(
+            "Não foi possível baixar a foto desse link."
+        ) from error
+
+    public_id = result.get("public_id")
+    secure_url = result.get("secure_url") or result.get("url")
+
+    if not public_id or not secure_url:
+        raise ProductImageStorageError("Não foi possível baixar a foto desse link.")
+
+    return ProductImageUploadResult(url=secure_url, public_id=public_id)
+
+
 def delete_product_image(public_id: str | None):
     if not public_id:
         return

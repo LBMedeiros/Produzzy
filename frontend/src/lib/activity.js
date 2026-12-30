@@ -68,6 +68,17 @@ export function describeActivity(log, currentUserId) {
     case 'product.created':
       parts = [text('cadastrou o produto'), strong(product ?? '')]
       break
+    case 'product.imported':
+      parts = [
+        text('importou'),
+        strong(
+          metadata.created === 1
+            ? '1 produto'
+            : `${numberFormatter.format(metadata.created ?? 0)} produtos`,
+        ),
+        text('de uma planilha'),
+      ]
+      break
     case 'product.updated':
       parts = [text('editou o produto'), strong(product ?? '')]
       break

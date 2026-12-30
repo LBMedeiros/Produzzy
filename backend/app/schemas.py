@@ -474,6 +474,55 @@ class ProductLastMovement(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ProductImportItemStatus(str, Enum):
+    create = "create"
+    exists = "exists"
+    error = "error"
+
+
+class ProductImportItem(BaseModel):
+    row: int
+    name: Optional[str] = None
+    category: Optional[str] = None
+    quantity: int = 0
+    minimum_quantity: int = 0
+    image_url: Optional[str] = None
+    status: ProductImportItemStatus
+    message: Optional[str] = None
+    product_id: Optional[int] = None
+    # True when the row has an image link and its product still has no photo:
+    # the client sends those links to `/{product_id}/image-url` one by one.
+    needs_image: bool = False
+
+
+class ProductImportResult(BaseModel):
+    dry_run: bool
+    total_rows: int
+    create_count: int
+    existing_count: int
+    error_count: int
+    image_count: int
+    new_categories: list[str]
+    items: list[ProductImportItem]
+
+
+class ProductImageFromUrl(BaseModel):
+    url: str = Field(min_length=1, max_length=500)
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def validate_url(cls, value):
+        if not isinstance(value, str):
+            return value
+
+        value = value.strip()
+
+        if not re.match(r"^https?://[^\s/]+", value, re.IGNORECASE):
+            raise ValueError("Use um link http:// ou https://.")
+
+        return value
+
+
 class ProductResponse(BaseModel):
     id: int
     workspace_id: Optional[int] = None

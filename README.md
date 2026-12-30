@@ -31,7 +31,7 @@ SaaS full-stack para organizar produtos, registrar entradas e saídas e acompanh
 ## Funcionalidades
 
 - **Dashboard:** produtos ativos, itens abaixo do mínimo, zerados e movimentações do dia, com uma lista do que precisa de atenção, reposições paradas há 3 dias ou mais, gráfico de entradas e saídas dos últimos 7 dias e feed de atividade da equipe.
-- **Estoque:** produtos por categoria, com foto opcional, barra de nível, status calculado pelo estoque mínimo e último movimento ("Ana · saída de 2 · 23/10"). Tem filtros, busca, paginação, histórico e lixeira com restauração.
+- **Estoque:** produtos por categoria, com foto opcional, barra de nível, status calculado pelo estoque mínimo e último movimento ("Ana · saída de 2 · 23/10"). Tem filtros, busca, paginação, histórico e lixeira com restauração, além de importação de produtos por planilha (.xlsx ou .csv), com prévia antes de salvar e fotos trazidas pelo link.
 - **Movimentações:** entradas, saídas e ajustes com motivo, registrando quem fez, a quantidade antes e depois e o horário.
 - **Reposição:** quadro com as etapas *Necessário repor*, *Em andamento* e *Pronto para estocar*. Cada card mostra o responsável, há quanto tempo está aberto e a próxima ação. Há um chat por pedido para a passagem de turno. No celular, uma etapa por vez.
 - **Etiquetas:** QR Code (com o logo no centro) e código de barras Code 128 na mesma etiqueta, com prévia da folha A4 gerada pela API e download em PDF ou impressão.
@@ -134,7 +134,7 @@ Rotas autenticadas exigem `Authorization: Bearer <token>`. A referência complet
 | --- | --- |
 | Autenticação | `POST /auth/register`, `POST /auth/login`, `POST /auth/google`, `POST /auth/forgot-password`, `GET /auth/me` |
 | Workspaces | `GET/POST /workspaces`, membros, convites (`/invites`, `/invite-links`) |
-| Produtos | `GET/POST /workspaces/{id}/products`, `/low-stock`, `/{produto}/restore`, `/{produto}/image` |
+| Produtos | `GET/POST /workspaces/{id}/products`, `/low-stock`, `/{produto}/restore`, `/{produto}/image`, `/{produto}/image-url`, `POST /import` (planilha) |
 | Movimentações | `POST /workspaces/{id}/products/{produto}/stock`, `GET /workspaces/{id}/stock-movements` |
 | Reposição | `GET/POST /workspaces/{id}/replenishments`, responsáveis, `/{pedido}/messages` |
 | Etiquetas | QR Code, código de barras e folha A4 por produto |
@@ -143,7 +143,7 @@ Rotas autenticadas exigem `Authorization: Bearer <token>`. A referência complet
 
 ## Qualidade e deploy
 
-- **176 testes de integração** com Pytest, rodando contra um PostgreSQL de verdade. Cobrem permissões, isolamento entre workspaces, concorrência no estoque, convites, reposição e recuperação de senha.
+- **199 testes de integração** com Pytest, rodando contra um PostgreSQL de verdade. Cobrem permissões, isolamento entre workspaces, concorrência no estoque, convites, reposição e recuperação de senha.
 - **CI no GitHub Actions** em todo pull request: lint e build do frontend e a suíte do backend com PostgreSQL 16.
 - **Em produção** em [produzzy.onrender.com](https://produzzy.onrender.com), com deploy no Render pelo Blueprint [`render.yaml`](render.yaml). As migrations rodam antes de cada deploy, e o banco é um PostgreSQL gerenciado no Neon. O passo a passo completo está em [`DEPLOY.md`](DEPLOY.md).
 

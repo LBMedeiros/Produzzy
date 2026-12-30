@@ -14,6 +14,7 @@ import Pagination from '../components/ui/Pagination'
 import SelectMenu from '../components/ui/SelectMenu'
 import StockLevel from '../components/ui/StockLevel'
 import ReplenishmentCreationModal from '../components/replenishment/ReplenishmentCreationModal'
+import ProductImportModal from '../components/stock/ProductImportModal'
 import StockRequestsPanel, {
   StockRequestCreateModal,
 } from '../components/stock/StockRequests'
@@ -312,6 +313,7 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
   const [categoryAction, setCategoryAction] = useState('')
   const [isEditCategoriesOpen, setIsEditCategoriesOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
   const [categoryForm, setCategoryForm] = useState(emptyCategoryForm)
   const [categoryError, setCategoryError] = useState('')
   const [isSavingCategory, setIsSavingCategory] = useState(false)
@@ -1813,6 +1815,9 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
               ]}
               value={categoryAction}
             />
+            <Button onClick={() => setIsImportOpen(true)} variant="secondary">
+              Importar planilha
+            </Button>
             <Button icon="+" onClick={openCreateProduct}>
               Novo produto
             </Button>
@@ -2390,6 +2395,17 @@ function StockPage({ navigationIntent, onNavigationIntentHandled }) {
           </section>
         </div>
         </ModalPortal>
+      ) : null}
+
+      {isImportOpen ? (
+        <ProductImportModal
+          onClose={() => setIsImportOpen(false)}
+          onImported={async () => {
+            setSuccessMessage('')
+            await loadStockData()
+          }}
+          workspaceId={workspaceId}
+        />
       ) : null}
 
       {requestProduct ? (

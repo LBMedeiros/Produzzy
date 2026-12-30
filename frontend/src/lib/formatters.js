@@ -158,6 +158,7 @@ export const auditActionLabels = {
   'product.deleted': 'Produto enviado para lixeira',
   'product.image_removed': 'Foto do produto removida',
   'product.image_updated': 'Foto do produto atualizada',
+  'product.imported': 'Produtos importados de planilha',
   'product.restored': 'Produto restaurado',
   'product.updated': 'Produto atualizado',
   'replenishment.assignee_added': 'Responsável adicionado à reposição',
