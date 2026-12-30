@@ -8375,3 +8375,139 @@ a {
   }
 }
 
+
+/* Spreadsheet import (Estoque → Importar planilha). */
+.import-modal {
+  width: min(560px, 100%);
+}
+
+.import-modal__body {
+  display: grid;
+  gap: 14px;
+}
+
+.import-modal__file {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-modal__note {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.import-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.import-stat {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  padding: 10px 12px;
+}
+
+.import-stat dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.import-stat dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 850;
+  line-height: 1.15;
+}
+
+.import-stat--bad dd {
+  color: var(--danger-text);
+}
+
+.import-errors {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.import-errors ul {
+  display: grid;
+  max-height: 180px;
+  gap: 4px;
+  overflow-y: auto;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.import-errors strong {
+  color: var(--danger-text);
+}
+
+.import-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.import-progress__text {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-progress__text b {
+  color: var(--text);
+}
+
+.import-progress__bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+}
+
+.import-progress__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--success);
+  transition: width var(--motion-normal) var(--motion-ease);
+}
+
+.import-progress__failed {
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .import-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-progress__bar i {
+    transition: none;
+  }
+}

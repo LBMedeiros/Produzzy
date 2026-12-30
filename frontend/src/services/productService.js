@@ -70,6 +70,29 @@ export function uploadProductImage(workspaceId, productId, file) {
   })
 }
 
+// Spreadsheet import (.xlsx or .csv). With dryRun nothing is saved: the
+// response previews what would be created, what already exists and errors.
+export function importProducts(workspaceId, file, { dryRun = true } = {}) {
+  const formData = new FormData()
+  formData.set('file', file)
+
+  return request(
+    withQuery(`/workspaces/${workspaceId}/products/import`, { dry_run: dryRun }),
+    {
+      body: formData,
+      method: 'POST',
+    },
+  )
+}
+
+// Product photo from a public link; Cloudinary downloads it (used by import).
+export function setProductImageFromUrl(workspaceId, productId, url) {
+  return request(`/workspaces/${workspaceId}/products/${productId}/image-url`, {
+    body: { url },
+    method: 'POST',
+  })
+}
+
 export function removeProductImage(workspaceId, productId) {
   return request(`/workspaces/${workspaceId}/products/${productId}/image`, {
     method: 'DELETE',
