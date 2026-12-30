@@ -177,10 +177,11 @@ function ProductImportModal({ onClose, onImported, workspaceId }) {
             <div className="stock-form">
               <p className="stock-form__hint">
                 Envie um arquivo <strong>.xlsx</strong> ou <strong>.csv</strong> com uma linha
-                por produto. As colunas <strong>Nome</strong> e <strong>Categoria</strong> são
-                obrigatórias; <strong>Quantidade</strong>, <strong>Estoque mínimo</strong> e{' '}
-                <strong>URL da imagem</strong> são opcionais. Antes de salvar, você vê o que
-                vai ser criado.
+                por produto. As colunas <strong>Nome</strong>, <strong>Categoria</strong>,{' '}
+                <strong>Estoque mínimo</strong> (1 ou mais) e <strong>Estoque máximo</strong>{' '}
+                (maior que o mínimo) são obrigatórias para produtos novos;{' '}
+                <strong>Quantidade</strong> e <strong>URL da imagem</strong> são opcionais.
+                Antes de salvar, você vê o que vai ser criado.
               </p>
               <input
                 accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"

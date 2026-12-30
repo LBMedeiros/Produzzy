@@ -96,6 +96,7 @@ def search_workspace(db: Session, workspace_id: int, query_text: str, limit: int
                 "code": str(product.id).zfill(9),
                 "quantity": product.quantity,
                 "minimum_quantity": product.minimum_quantity,
+                "maximum_quantity": product.maximum_quantity,
             }
             for product in products
         ],

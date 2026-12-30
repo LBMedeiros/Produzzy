@@ -57,6 +57,7 @@ def test_deleting_workspace_cascades_all_related_rows(
             "category": "Insumos",
             "quantity": 5,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     ).json()

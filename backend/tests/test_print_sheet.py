@@ -9,7 +9,7 @@ from app.services.qrcode_service import PRINT_SHEET_MAX_LABELS
 def create_product(client, workspace_id, headers, name):
     response = client.post(
         f"/workspaces/{workspace_id}/products",
-        json={"category": "Etiquetas", "minimum_quantity": 1, "name": name, "quantity": 5},
+        json={"category": "Etiquetas", "minimum_quantity": 1, "maximum_quantity": 1000, "name": name, "quantity": 5},
         headers=headers,
     )
     assert response.status_code == 201, response.text

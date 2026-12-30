@@ -128,6 +128,7 @@ function ProductPickerModal({ mode, onClose, onPick }) {
                       <span>{product.category}</span>
                     </span>
                     <StockLevel
+                      maximum={product.maximum_quantity}
                       minimum={product.minimum_quantity}
                       quantity={product.quantity}
                       showReplenish={mode === 'replenishment'}

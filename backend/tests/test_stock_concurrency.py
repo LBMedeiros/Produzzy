@@ -20,7 +20,8 @@ def _make_product(client, headers, workspace_id, quantity):
             "name": "Produto concorrente",
             "category": "Insumos",
             "quantity": quantity,
-            "minimum_quantity": 0,
+            "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=headers,
     )

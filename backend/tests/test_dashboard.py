@@ -1,3 +1,7 @@
+from app import models
+from app.database import SessionLocal
+
+
 def create_product(client, workspace_id, headers, name, quantity, minimum=10):
     response = client.post(
         f"/workspaces/{workspace_id}/products",
@@ -5,11 +9,23 @@ def create_product(client, workspace_id, headers, name, quantity, minimum=10):
             "name": name,
             "category": "General",
             "quantity": quantity,
-            "minimum_quantity": minimum,
+            "minimum_quantity": max(minimum, 1),
+            "maximum_quantity": minimum + 1000,
         },
         headers=headers,
     )
     assert response.status_code == 201, response.text
+
+    if minimum == 0:
+        # The API now requires limits; a product from before them (minimum 0,
+        # no maximum) can only exist in the database, so write it there.
+        with SessionLocal() as db:
+            product = db.get(models.Product, response.json()["id"])
+            product.minimum_quantity = 0
+            product.maximum_quantity = None
+            db.commit()
+
+        return {**response.json(), "minimum_quantity": 0, "maximum_quantity": None}
 
     return response.json()
 

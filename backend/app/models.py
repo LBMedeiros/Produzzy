@@ -94,6 +94,10 @@ class Product(Base):
             "quantity >= 0",
             name="ck_products_quantity_non_negative",
         ),
+        CheckConstraint(
+            "maximum_quantity IS NULL OR maximum_quantity > minimum_quantity",
+            name="ck_products_max_above_min",
+        ),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -117,6 +121,9 @@ class Product(Base):
 
     quantity = Column(Integer, nullable=False, default=0)
     minimum_quantity = Column(Integer, nullable=False, default=0)
+    # Required for new products (API: minimum >= 1, maximum > minimum). NULL
+    # only on products created before limits existed: "limites pendentes".
+    maximum_quantity = Column(Integer, nullable=True)
 
     # Optional photo stored on Cloudinary (services/product_image_service).
     image_url = Column(String(500), nullable=True)
@@ -816,6 +823,10 @@ class ReplenishmentRequest(Base):
     @property
     def minimum_quantity(self):
         return self.product.minimum_quantity if self.product else None
+
+    @property
+    def maximum_quantity(self):
+        return self.product.maximum_quantity if self.product else None
 
     @property
     def created_by_name(self):

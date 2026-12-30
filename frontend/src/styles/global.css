@@ -8511,3 +8511,137 @@ a {
     transition: none;
   }
 }
+
+/* Stock limits: "Acima do máximo" tone and the minimum tick on the bar. */
+.badge--info {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.stock-level__bar--info i {
+  background: var(--blue);
+}
+
+.stock-level__minimum {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.stock-form__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Estoque → Definir limites (bulk minimum/maximum). */
+.limits-modal {
+  width: min(600px, 100%);
+}
+
+.limits-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.limits-picker__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stock-form .limits-picker__check,
+.limits-picker__list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stock-form .limits-picker__check {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stock-form .limits-picker input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  padding: 0;
+  accent-color: var(--blue);
+}
+
+.limits-picker__all {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.limits-picker__all:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.limits-picker__list {
+  display: grid;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits-picker__list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.limits-picker__list label {
+  padding: 9px 12px;
+}
+
+.limits-picker__list label:hover {
+  background: var(--surface-elevated);
+}
+
+.limits-picker__name {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.limits-picker__name strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.limits-picker__name span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.limits-picker__empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 0;
+}

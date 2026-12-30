@@ -6,7 +6,9 @@ caller can import the valid rows and report the rest.
 
 Columns are found by header name, case- and accent-insensitive, so a sheet
 exported from anywhere works as long as it has at least "Nome" and
-"Categoria". Extra columns are ignored.
+"Categoria". Extra columns are ignored. New products also need "Estoque
+mínimo" and "Estoque máximo"; that rule lives in the import itself, since rows
+for products that already exist don't change anything.
 """
 import csv
 import io
@@ -32,6 +34,12 @@ HEADER_ALIASES = {
         "minimo",
         "estoque min",
     ),
+    "maximum_quantity": (
+        "estoque maximo",
+        "quantidade maxima",
+        "maximo",
+        "estoque max",
+    ),
     "image_url": (
         "url da imagem",
         "url da foto",
@@ -56,6 +64,9 @@ class ParsedRow:
     quantity: int
     minimum_quantity: int
     image_url: str | None
+    # None when the cell (or the column) is blank: only rows that create a
+    # product need it, so the import decides whether that is an error.
+    maximum_quantity: int | None = None
     error: str | None = None
 
 
@@ -176,6 +187,12 @@ def parse_row(values, columns: dict[str, int], row_number: int) -> ParsedRow:
             get("minimum_quantity"),
             "Estoque mínimo",
         )
+
+        if cell_text(get("maximum_quantity")):
+            row.maximum_quantity = parse_quantity(
+                get("maximum_quantity"),
+                "Estoque máximo",
+            )
     except ValueError as error:
         row.error = str(error)
 

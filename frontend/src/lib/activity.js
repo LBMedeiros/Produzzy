@@ -79,6 +79,19 @@ export function describeActivity(log, currentUserId) {
         text('de uma planilha'),
       ]
       break
+    case 'product.limits_updated':
+      parts = [
+        text('definiu mínimo'),
+        strong(numberFormatter.format(metadata.minimum_quantity ?? 0)),
+        text('e máximo'),
+        strong(numberFormatter.format(metadata.maximum_quantity ?? 0)),
+        text(
+          metadata.count === 1
+            ? 'para 1 produto'
+            : `para ${numberFormatter.format(metadata.count ?? 0)} produtos`,
+        ),
+      ]
+      break
     case 'product.updated':
       parts = [text('editou o produto'), strong(product ?? '')]
       break

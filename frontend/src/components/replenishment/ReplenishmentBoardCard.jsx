@@ -93,6 +93,7 @@ function ReplenishmentBoardCard({
           ) : null}
         </div>
         <StockLevel
+          maximum={product.maximum_quantity}
           minimum={product.minimum_quantity}
           quantity={product.quantity}
           showReplenish
@@ -137,6 +138,7 @@ function ReplenishmentBoardCard({
 
       {request.current_quantity != null && request.minimum_quantity != null ? (
         <StockLevel
+          maximum={request.maximum_quantity}
           minimum={request.minimum_quantity}
           quantity={request.current_quantity}
           showReplenish={!isFinished}

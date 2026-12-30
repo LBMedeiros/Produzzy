@@ -165,6 +165,7 @@ function DashboardPage({ onNavigate }) {
           <span>{product.category}</span>
         </div>
         <StockLevel
+          maximum={product.maximum_quantity}
           minimum={product.minimum_quantity}
           quantity={product.quantity}
           showReplenish

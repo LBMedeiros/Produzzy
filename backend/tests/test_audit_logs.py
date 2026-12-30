@@ -13,6 +13,7 @@ def test_audit_logs_for_product_stock_delete_and_restore(
             "category": "General",
             "quantity": 5,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     ).json()

@@ -13,6 +13,7 @@ def create_product(client, workspace_id, headers, name, quantity, minimum=10):
             "category": "General",
             "quantity": quantity,
             "minimum_quantity": minimum,
+            "maximum_quantity": minimum + 1000,
         },
         headers=headers,
     )

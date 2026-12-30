@@ -70,6 +70,15 @@ export function uploadProductImage(workspaceId, productId, file) {
   })
 }
 
+// Same minimum and maximum for many products: pass `product_ids` or
+// `category`, plus `minimum_quantity` and `maximum_quantity`.
+export function setProductLimits(workspaceId, data) {
+  return request(`/workspaces/${workspaceId}/products/limits`, {
+    body: data,
+    method: 'POST',
+  })
+}
+
 // Spreadsheet import (.xlsx or .csv). With dryRun nothing is saved: the
 // response previews what would be created, what already exists and errors.
 export function importProducts(workspaceId, file, { dryRun = true } = {}) {

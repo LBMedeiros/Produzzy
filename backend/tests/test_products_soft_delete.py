@@ -13,6 +13,7 @@ def test_product_soft_delete_restore_and_dashboard(
             "category": "Apparel",
             "quantity": 3,
             "minimum_quantity": 5,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )
@@ -107,6 +108,7 @@ def test_low_stock_uses_strict_minimum_rule(
                 "category": "Teste",
                 "quantity": quantity,
                 "minimum_quantity": 50,
+                "maximum_quantity": 1000,
             },
             headers=owner["headers"],
         )
@@ -139,6 +141,7 @@ def test_restore_blocks_when_another_active_product_has_same_name(
         "category": "Apparel",
         "quantity": 1,
         "minimum_quantity": 1,
+        "maximum_quantity": 1000,
     }
 
     old_product = client.post(

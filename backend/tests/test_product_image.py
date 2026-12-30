@@ -38,7 +38,7 @@ def storage(monkeypatch):
 def create_product(client, headers, workspace_id, name="Linha azul"):
     response = client.post(
         f"/workspaces/{workspace_id}/products",
-        json={"name": name, "category": "Linhas", "quantity": 5, "minimum_quantity": 10},
+        json={"name": name, "category": "Linhas", "quantity": 5, "minimum_quantity": 10, "maximum_quantity": 1000},
         headers=headers,
     )
     assert response.status_code == 201, response.text

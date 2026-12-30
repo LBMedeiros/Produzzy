@@ -31,6 +31,7 @@ def setup_workspace(client, user_factory, workspace_factory, quantity=10):
             "category": "Insumos",
             "quantity": quantity,
             "minimum_quantity": 2,
+            "maximum_quantity": 1000,
         },
         headers=owner["headers"],
     )

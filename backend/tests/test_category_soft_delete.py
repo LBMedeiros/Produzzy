@@ -17,6 +17,7 @@ def create_product(client, workspace_id, headers, name, category):
         json={
             "category": category,
             "minimum_quantity": 1,
+            "maximum_quantity": 1000,
             "name": name,
             "quantity": 5,
         },
